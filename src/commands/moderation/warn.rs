@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use eyre::{Result, eyre};
+use eyre::{OptionExt, Result, eyre};
 use poise::serenity_prelude::{self as serenity, Mentionable as _};
 
 use crate::{Context, utils};
@@ -38,6 +39,20 @@ pub async fn warn(
             )),
         )])
         .accent_color(0xfacc15);
+
+    if let Some(storage) = &ctx.data().storage {
+        let count = storage
+            .incr_warn_count(member.guild_id, member.user.id)
+            .await?;
+
+        container = container.add_component(serenity::CreateContainerComponent::TextDisplay(
+            serenity::CreateTextDisplay::new(format!(
+                "{}{} warning",
+                count,
+                utils::ordinal_suffix(count)
+            )),
+        ));
+    }
 
     if let Some(reason) = &reason {
         container = container.add_component(serenity::CreateContainerComponent::TextDisplay(
@@ -110,6 +125,33 @@ pub async fn warn(
     }
 
     ctx.say("Success!").await?;
+
+    Ok(())
+}
+
+/// See how many warns a member has
+#[poise::command(
+    rename = "warn-count",
+    slash_command,
+    ephemeral,
+    guild_only,
+    install_context = "Guild",
+    interaction_context = "Guild",
+    default_member_permissions = "MODERATE_MEMBERS"
+)]
+pub async fn warn_count(ctx: Context<'_>, member: serenity::Member) -> Result<()> {
+    let data = ctx.data();
+    let storage = data
+        .storage
+        .as_ref()
+        .ok_or_else(|| eyre!("storage is not available"))?;
+
+    let count = storage
+        .get_warn_count(member.guild_id, member.user.id)
+        .await?;
+
+    ctx.say(format!("Member {} has {} warns.", member.mention(), count))
+        .await?;
 
     Ok(())
 }

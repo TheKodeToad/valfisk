@@ -24,6 +24,15 @@ pub fn format_bytes(bytes: u64) -> String {
     ByteSize::b(bytes).display().si().to_string()
 }
 
+pub fn ordinal_suffix(num: u64) -> &'static str {
+    match num {
+        1 => "st",
+        2 => "nd",
+        3 => "rd",
+        _ => "th",
+    }
+}
+
 pub fn option_strings<'a>(a: Option<&'a str>, b: Option<&'a str>) -> Option<Cow<'a, str>> {
     if let Some(a) = a {
         if let Some(b) = b {

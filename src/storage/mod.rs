@@ -127,6 +127,7 @@ mod keys {
     pub const AUTOREPLY: StorageKey = StorageKey::new("autoreply-v2");
     pub const INTELLIGENCE_CONSENT: StorageKey = StorageKey::new("intelligence-consent-v1");
     pub const INTELLIGENCE_CONTEXT: StorageKey = StorageKey::new("intelligence-context-v2");
+    pub const WARNINGS: StorageKey = StorageKey::new("warnings-v1");
 }
 
 impl Storage {
@@ -347,5 +348,21 @@ impl Storage {
             .await?;
 
         Ok(())
+    }
+}
+
+impl Storage {
+    pub async fn get_warn_count(&self, guild: GuildId, user: UserId) -> RedisResult<u64> {
+        let mut conn = self.conn.clone();
+        let result: u64 = conn.get(keys::WARNINGS.guild(guild).user(user)).await?;
+
+        Ok(result)
+    }
+
+    pub async fn incr_warn_count(&self, guild: GuildId, user: UserId) -> RedisResult<u64> {
+        let mut conn = self.conn.clone();
+        let result: u64 = conn.incr(keys::WARNINGS.guild(guild).user(user), 1).await?;
+
+        Ok(result)
     }
 }
